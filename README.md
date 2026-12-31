@@ -60,20 +60,11 @@ A fully animated, single-page portfolio built with **pure HTML, CSS and vanilla 
 - **Bachelor of Computer Science** (Information Systems) — October 6 University, 2019–2023
 - **Graduation Project:** Developed and configured a college network using MikroTik/Winbox — Grade **A+**
 - **Certifications:** CompTIA Security+ SY0-601, CEH v11, eCIR, CAPT, PaloAlto Security Operation, Huawei Cloud, Cybersecurity Foundations (CORE), and others
-- Currently studying **SANS SEC504: Incident Handling**
-
----
-
-## 📁 File Structure
-
-- `index.html` — the entire site: structural HTML5, custom CSS animations, and vanilla JS logic (particle engine, cursor, scroll reveals, skill-bar animation) in one self-contained file.
 
 ---
 
 ## 📧 Contact
 
 - **Email:** [abdallanofal9@gmail.com](mailto:abdallanofal9@gmail.com)
-- **Phone:** +20 112 255 4336
 - **LinkedIn:** [abdalla-nofal99](https://www.linkedin.com/in/abdalla-nofal99/)
 - **Medium:** [@abdallanofal9](https://medium.com/@abdallanofal9)
-- **Location:** Cairo, Egypt
