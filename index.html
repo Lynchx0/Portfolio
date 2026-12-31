@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abdalla Nofal — SOC Analyst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a12;
+  --bg-soft:#0f0f1a;
+  --indigo:#4f46e5;
+  --indigo-soft:#6366f1;
+  --pink:#ec4899;
+  --cyan:#22d3ee;
+  --amber:#f59e0b;
+  --text:#e9e9f3;
+  --muted:#9a9ab0;
+  --card:#12121f;
+  --card-border:rgba(255,255,255,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+h1,h2,h3,h4{font-family:'Syne',sans-serif;}
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar{width:10px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--indigo),var(--pink));border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--pink),var(--cyan));}
+
+/* ---------- noise overlay ---------- */
+.noise{
+  position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- particle canvas ---------- */
+#particles{position:fixed;inset:0;z-index:0;}
+
+/* ---------- custom cursor ---------- */
+.cursor-dot,.cursor-ring{
+  position:fixed;top:0;left:0;pointer-events:none;z-index:9999;border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+.cursor-dot{width:7px;height:7px;background:var(--cyan);box-shadow:0 0 10px var(--cyan),0 0 20px var(--cyan);}
+.cursor-ring{width:34px;height:34px;border:1.5px solid rgba(236,72,153,0.7);transition:width .2s,height .2s,border-color .2s,opacity .2s;}
+.cursor-ring.active{width:50px;height:50px;border-color:var(--amber);}
+@media (hover:none){.cursor-dot,.cursor-ring{display:none;}body{cursor:auto;}}
+
+/* ---------- loader ---------- */
+#loader{
+  position:fixed;inset:0;z-index:10000;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  transition:opacity .7s ease, visibility .7s ease;
+}
+#loader.hide{opacity:0;visibility:hidden;}
+.loader-initials{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(3rem,10vw,6rem);
+  background:linear-gradient(100deg,var(--indigo-soft),var(--pink),var(--cyan),var(--amber));
+  background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 2.4s linear infinite;
+  letter-spacing:4px;
+}
+.loader-bar-track{width:220px;height:3px;background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;}
+.loader-bar{
+  height:100%;width:0%;border-radius:10px;
+  background:linear-gradient(90deg,var(--indigo-soft),var(--pink),var(--cyan));
+  animation:loadbar 2s ease forwards;
+}
+@keyframes loadbar{to{width:100%;}}
+@keyframes shimmer{
+  0%{background-position:0% 50%;}
+  100%{background-position:300% 50%;}
+}
+
+/* ---------- navbar ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px clamp(20px,6vw,70px);
+  background:rgba(10,10,18,0.55);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--card-border);
+  transform:translateY(-110%);
+  animation:navdrop .8s cubic-bezier(.22,1,.36,1) 1.9s forwards;
+}
+@keyframes navdrop{to{transform:translateY(0);}}
+.logo{font-family:'Syne',sans-serif;font-weight:700;font-size:1.15rem;letter-spacing:.5px;}
+.logo span{color:var(--cyan);}
+.nav-links{display:flex;gap:clamp(14px,2.5vw,34px);list-style:none;}
+.nav-links a{
+  position:relative;color:var(--text);text-decoration:none;font-size:0.92rem;font-weight:500;
+  padding-bottom:4px;
+}
+.nav-links a::after{
+  content:'';position:absolute;left:0;bottom:0;width:0;height:1.5px;
+  background:linear-gradient(90deg,var(--pink),var(--cyan));transition:width .3s ease;
+}
+.nav-links a:hover::after{width:100%;}
+.nav-toggle{display:none;flex-direction:column;gap:5px;cursor:none;background:none;border:none;}
+.nav-toggle span{width:24px;height:2px;background:var(--text);}
+
+/* ---------- sections generic ---------- */
+section{position:relative;z-index:1;padding:120px clamp(20px,6vw,70px) 60px;max-width:1280px;margin:0 auto;}
+.eyebrow{color:var(--muted);font-size:0.85rem;letter-spacing:.3px;margin-bottom:10px;}
+.section-title{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:700;margin-bottom:44px;}
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .8s ease, transform .8s cubic-bezier(.22,1,.36,1);}
+.reveal.left{transform:translateX(-50px);}
+.reveal.right{transform:translateX(50px);}
+.reveal.in{opacity:1;transform:translate(0,0);}
+
+/* ---------- hero ---------- */
+#hero{
+  min-height:100vh;display:flex;align-items:center;
+  padding-top:140px;
+}
+.hero-grid{
+  display:grid;grid-template-columns:1.2fr 1fr;gap:50px;align-items:center;width:100%;
+}
+.avail-tag{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:30px;
+  border:1px solid rgba(34,211,238,0.35);background:rgba(34,211,238,0.07);
+  font-size:0.8rem;color:var(--cyan);margin-bottom:26px;
+}
+.avail-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.hero-name{
+  font-size:clamp(2.6rem,6.2vw,4.6rem);font-weight:800;line-height:1.05;margin-bottom:18px;
+  background:linear-gradient(100deg,#fff 10%,var(--indigo-soft) 35%,var(--pink) 55%,var(--cyan) 75%,#fff 95%);
+  background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shimmer 7s linear infinite;
+}
+.hero-role{font-size:clamp(1.05rem,2vw,1.35rem);color:var(--muted);margin-bottom:30px;max-width:520px;}
+.hero-role b{color:var(--text);font-weight:600;}
+.cta-row{display:flex;gap:16px;flex-wrap:wrap;}
+.btn{
+  font-family:'DM Sans',sans-serif;font-weight:700;font-size:0.92rem;padding:13px 26px;border-radius:10px;
+  text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .25s ease, box-shadow .25s ease;
+  border:1px solid transparent;cursor:none;
+}
+.btn-primary{background:linear-gradient(100deg,var(--indigo),var(--pink));color:#fff;}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(236,72,153,0.35);}
+.btn-ghost{border-color:var(--card-border);color:var(--text);background:rgba(255,255,255,0.03);}
+.btn-ghost:hover{transform:translateY(-3px);border-color:var(--cyan);color:var(--cyan);}
+
+.hero-right{position:relative;display:flex;align-items:center;justify-content:center;min-height:380px;}
+.orb{
+  position:absolute;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,rgba(99,102,241,0.35),rgba(236,72,153,0.15) 55%,transparent 70%);
+  filter:blur(10px);animation:orbfloat 7s ease-in-out infinite;
+}
+@keyframes orbfloat{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-18px) scale(1.05);}}
+.ring-spin{
+  position:absolute;width:250px;height:250px;border-radius:50%;
+  border:2px dashed rgba(34,211,238,0.4);
+  animation:spin 14s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.float-card{
+  position:relative;width:260px;padding:30px 26px;border-radius:20px;
+  background:linear-gradient(160deg,rgba(255,255,255,0.06),rgba(255,255,255,0.015));
+  border:1px solid var(--card-border);backdrop-filter:blur(10px);
+  animation:card3d 6s ease-in-out infinite;
+  text-align:center;
+}
+@keyframes card3d{
+  0%,100%{transform:perspective(900px) rotateY(-6deg) rotateX(3deg) translateY(0);}
+  50%{transform:perspective(900px) rotateY(6deg) rotateX(-3deg) translateY(-12px);}
+}
+.card-initials{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:2.4rem;
+  background:linear-gradient(100deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.card-role{color:var(--muted);font-size:0.85rem;margin:6px 0 20px;}
+.card-stats{display:flex;justify-content:space-between;gap:8px;}
+.card-stat b{display:block;font-size:1.25rem;font-family:'Syne',sans-serif;color:var(--amber);}
+.card-stat span{font-size:0.7rem;color:var(--muted);}
+
+/* ---------- marquee ---------- */
+.marquee-wrap{overflow:hidden;border-top:1px solid var(--card-border);border-bottom:1px solid var(--card-border);padding:22px 0;background:rgba(255,255,255,0.015);}
+.marquee-track{display:flex;gap:60px;width:max-content;animation:marquee 26s linear infinite;}
+.marquee-track span{font-family:'Syne',sans-serif;font-size:1.1rem;color:var(--muted);white-space:nowrap;letter-spacing:.5px;}
+.marquee-track span b{color:var(--text);}
+@keyframes marquee{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ---------- skills ---------- */
+.skills-grid{display:grid;grid-template-columns:1fr 1fr;gap:50px;}
+.skill-item{margin-bottom:22px;}
+.skill-label{display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:8px;}
+.skill-label span:last-child{color:var(--muted);}
+.skill-track{height:8px;border-radius:10px;background:rgba(255,255,255,0.06);overflow:hidden;}
+.skill-fill{
+  height:100%;border-radius:10px;width:0;position:relative;
+  background:linear-gradient(90deg,var(--indigo-soft),var(--cyan));
+  transition:width 1.4s cubic-bezier(.22,1,.36,1);
+  overflow:hidden;
+}
+.skill-fill::after{
+  content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent);
+  animation:sweep 1.8s ease-in-out .6s;
+}
+@keyframes sweep{to{left:120%;}}
+.chip-cloud{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;}
+.chip{
+  padding:9px 16px;border-radius:30px;font-size:0.82rem;border:1px solid var(--card-border);
+  background:var(--card);transition:transform .25s ease, border-color .25s ease, color .25s ease;
+  cursor:default;
+}
+.chip:hover{transform:translateY(-6px);border-color:var(--pink);color:var(--pink);}
+.chip:nth-child(3n+1):hover{border-color:var(--cyan);color:var(--cyan);}
+.chip:nth-child(3n+2):hover{border-color:var(--amber);color:var(--amber);}
+
+/* ---------- experience timeline ---------- */
+.timeline{position:relative;padding-left:34px;}
+.timeline::before{
+  content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;border-radius:4px;
+  background:linear-gradient(180deg,var(--indigo-soft),var(--pink),var(--cyan),var(--amber));
+}
+.tl-item{position:relative;margin-bottom:38px;}
+.tl-item::before{
+  content:'';position:absolute;left:-34px;top:6px;width:12px;height:12px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--cyan);box-shadow:0 0 10px rgba(34,211,238,0.6);
+}
+.tl-card{
+  background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:26px 28px;
+  transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+.tl-card:hover{transform:translateX(14px);box-shadow:0 12px 40px rgba(99,102,241,0.18);border-color:rgba(99,102,241,0.4);}
+.tl-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:4px;}
+.tl-role{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;}
+.tl-date{color:var(--amber);font-size:0.82rem;white-space:nowrap;}
+.tl-company{color:var(--muted);font-size:0.9rem;margin-bottom:14px;}
+.tl-desc{font-size:0.9rem;color:var(--text);opacity:0.9;margin-bottom:14px;line-height:1.6;}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;}
+.badge{
+  font-size:0.72rem;padding:5px 11px;border-radius:20px;
+  background:rgba(236,72,153,0.1);color:var(--pink);border:1px solid rgba(236,72,153,0.25);
+}
+
+/* ---------- projects ---------- */
+.project-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;}
+.proj-card{
+  position:relative;background:var(--card);border:1px solid var(--card-border);border-radius:18px;
+  padding:30px 26px;overflow:hidden;transition:transform .35s ease, box-shadow .35s ease;
+}
+.proj-card::before{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:3px;
+  background:linear-gradient(90deg,var(--indigo-soft),var(--pink),var(--cyan),var(--amber));
+  transition:left .6s ease;
+}
+.proj-card:hover::before{left:0;}
+.proj-card:hover{transform:translateY(-10px);box-shadow:0 18px 40px rgba(0,0,0,0.4);}
+.proj-emoji{font-size:2.2rem;margin-bottom:16px;display:block;}
+.proj-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:10px;}
+.proj-desc{font-size:0.88rem;color:var(--muted);line-height:1.6;margin-bottom:18px;}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;}
+.tag{font-size:0.7rem;padding:4px 10px;border-radius:14px;background:rgba(34,211,238,0.08);color:var(--cyan);border:1px solid rgba(34,211,238,0.2);}
+
+/* ---------- education ---------- */
+.edu-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:26px;}
+.edu-card{background:var(--card);border:1px solid var(--card-border);border-radius:18px;padding:28px;}
+.edu-degree{font-family:'Syne',sans-serif;font-weight:700;font-size:1.15rem;margin-bottom:6px;}
+.edu-school{color:var(--cyan);font-size:0.9rem;margin-bottom:4px;}
+.edu-date{color:var(--muted);font-size:0.82rem;margin-bottom:14px;}
+.edu-grade{display:inline-block;padding:5px 12px;border-radius:20px;background:rgba(245,158,11,0.1);color:var(--amber);font-size:0.78rem;border:1px solid rgba(245,158,11,0.25);}
+.lang-badges{display:flex;flex-direction:column;gap:16px;justify-content:center;height:100%;}
+.lang-item{display:flex;justify-content:space-between;align-items:center;}
+.lang-name{font-weight:600;}
+.lang-level{
+  font-size:0.75rem;padding:5px 13px;border-radius:20px;color:#fff;
+  background:linear-gradient(100deg,var(--indigo-soft),var(--pink));
+  animation:badgepulse 2.6s ease-in-out infinite;
+}
+@keyframes badgepulse{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,0.4);}50%{box-shadow:0 0 0 7px rgba(236,72,153,0);}}
+
+/* ---------- contact ---------- */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;}
+.contact-item{
+  display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:14px;
+  background:var(--card);border:1px solid var(--card-border);margin-bottom:16px;
+  transition:transform .3s ease, border-color .3s ease;
+}
+.contact-item:hover{transform:translateX(12px);border-color:var(--amber);}
+.contact-icon{
+  width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(99,102,241,0.12);font-size:1.1rem;flex-shrink:0;
+}
+.contact-label{font-size:0.75rem;color:var(--muted);}
+.contact-value{font-weight:600;font-size:0.95rem;word-break:break-all;}
+.contact-value a{color:inherit;text-decoration:none;}
+
+.ripple-wrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:320px;}
+.ripple-ring{
+  position:absolute;border-radius:50%;border:1.5px solid rgba(34,211,238,0.5);
+  width:140px;height:140px;animation:ripple 3s ease-out infinite;
+}
+.ripple-ring:nth-child(2){animation-delay:1s;border-color:rgba(236,72,153,0.5);}
+.ripple-ring:nth-child(3){animation-delay:2s;border-color:rgba(245,158,11,0.5);}
+@keyframes ripple{
+  0%{transform:scale(1);opacity:0.8;}
+  100%{transform:scale(2.6);opacity:0;}
+}
+.ripple-core{
+  position:relative;width:140px;height:140px;border-radius:50%;z-index:2;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,var(--indigo),var(--pink));
+  font-family:'Syne',sans-serif;font-weight:800;font-size:2.2rem;
+  animation:corepulse 2.6s ease-in-out infinite;
+  box-shadow:0 0 50px rgba(99,102,241,0.5);
+}
+@keyframes corepulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+
+footer{text-align:center;padding:30px 20px;color:var(--muted);font-size:0.82rem;border-top:1px solid var(--card-border);position:relative;z-index:1;}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .hero-grid,.skills-grid,.edu-grid,.contact-grid{grid-template-columns:1fr;}
+  .project-grid{grid-template-columns:1fr 1fr;}
+  .hero-right{margin-top:40px;}
+}
+@media (max-width:640px){
+  .project-grid{grid-template-columns:1fr;}
+  .nav-links{
+    position:fixed;top:0;right:0;height:100vh;width:70vw;max-width:280px;
+    background:rgba(10,10,18,0.97);backdrop-filter:blur(20px);
+    flex-direction:column;justify-content:center;align-items:center;gap:30px;
+    transform:translateX(100%);transition:transform .4s ease;
+  }
+  .nav-links.open{transform:translateX(0);}
+  .nav-toggle{display:flex;}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+<canvas id="particles"></canvas>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<div id="loader">
+  <div class="loader-initials">AN</div>
+  <div class="loader-bar-track"><div class="loader-bar"></div></div>
+</div>
+
+<nav>
+  <div class="logo">Abdalla<span>.</span>N</div>
+  <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#hero">Home</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<section id="hero">
+  <div class="hero-grid">
+    <div>
+      <div class="avail-tag"><span class="avail-dot"></span> Available for SOC / Blue Team roles</div>
+      <h1 class="hero-name">Abdalla<br>Mohamed Nofal</h1>
+      <p class="hero-role">Security Operation Center Analyst focused on <b>alert triage</b>, <b>incident response</b> and <b>threat hunting</b> across Egypt's financial sector, working daily with Splunk, QRadar, Elastic, Wazuh and ESET/EDR.</p>
+      <div class="cta-row">
+        <a href="#contact" class="btn btn-primary">Get in touch</a>
+        <a href="#experience" class="btn btn-ghost">View experience</a>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="orb"></div>
+      <div class="ring-spin"></div>
+      <div class="float-card">
+        <div class="card-initials">AN</div>
+        <div class="card-role">SOC Analyst Tier 2</div>
+        <div class="card-stats">
+          <div class="card-stat"><b>4+</b><span>Work roles</span></div>
+          <div class="card-stat"><b>10+</b><span>SIEM/EDR tools</span></div>
+          <div class="card-stat"><b>12+</b><span>Certifications</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marqueeTrack">
+    <span><b>Peithon Solutions</b></span>
+    <span><b>CPbros Group</b></span>
+    <span><b>The United Bank</b></span>
+    <span><b>Al Ahly Leasing &amp; Factoring</b></span>
+    <span><b>CyberTalents</b></span>
+    <span><b>Peithon Solutions</b></span>
+    <span><b>CPbros Group</b></span>
+    <span><b>The United Bank</b></span>
+    <span><b>Al Ahly Leasing &amp; Factoring</b></span>
+    <span><b>CyberTalents</b></span>
+  </div>
+</div>
+
+<section id="skills">
+  <p class="eyebrow reveal">Capabilities</p>
+  <h2 class="section-title reveal">Skills &amp; Tools</h2>
+  <div class="skills-grid">
+    <div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>SIEM Platforms (Splunk, QRadar, Elastic, Wazuh)</span><span>95%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="95"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Incident Response &amp; Triage</span><span>92%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="92"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Threat Hunting &amp; Threat Intel</span><span>88%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="88"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Firewalls (FortiGate / Palo Alto / WatchGuard)</span><span>85%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="85"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Active Directory Security</span><span>80%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="80"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Penetration Testing (Web / Network / AD)</span><span>75%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="75"></div></div>
+      </div>
+      <div class="skill-item reveal left">
+        <div class="skill-label"><span>Python &amp; Bash Scripting</span><span>70%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="70"></div></div>
+      </div>
+    </div>
+    <div class="reveal right">
+      <p style="color:var(--muted);margin-bottom:16px;font-size:0.9rem;">Full toolkit</p>
+      <div class="chip-cloud">
+        <div class="chip">Splunk</div>
+        <div class="chip">QRadar</div>
+        <div class="chip">Elastic</div>
+        <div class="chip">Wazuh</div>
+        <div class="chip">AT&amp;T USM Anywhere</div>
+        <div class="chip">ESET PROTECT/EDR</div>
+        <div class="chip">WatchGuard Firebox</div>
+        <div class="chip">BunkerWeb WAF</div>
+        <div class="chip">Black Kit</div>
+        <div class="chip">TheHive</div>
+        <div class="chip">IRIS</div>
+        <div class="chip">n8n</div>
+        <div class="chip">FortiSIEM</div>
+        <div class="chip">CrowdStrike</div>
+        <div class="chip">Tripwire FIM</div>
+        <div class="chip">Tenable</div>
+        <div class="chip">Vectra NDR</div>
+        <div class="chip">Group-IB</div>
+        <div class="chip">Palo Alto</div>
+        <div class="chip">FortiGate</div>
+        <div class="chip">MITRE ATT&amp;CK</div>
+        <div class="chip">Wireshark</div>
+        <div class="chip">Burp Suite</div>
+        <div class="chip">Sqlmap</div>
+        <div class="chip">Hydra</div>
+        <div class="chip">Impacket</div>
+        <div class="chip">BloodHound</div>
+        <div class="chip">John the Ripper</div>
+        <div class="chip">Scapy</div>
+        <div class="chip">Python</div>
+        <div class="chip">Bash</div>
+        <div class="chip">Linux</div>
+        <div class="chip">Windows</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <p class="eyebrow reveal">Career</p>
+  <h2 class="section-title reveal">Work Experience</h2>
+  <div class="timeline">
+    <div class="tl-item reveal">
+      <div class="tl-card">
+        <div class="tl-top"><span class="tl-role">SOC Analyst Tier 2</span><span class="tl-date">Dec 2026 – Present</span></div>
+        <div class="tl-company">Peithon Solutions (Subsidiary of CPbros Group)</div>
+        <p class="tl-desc">Performing Tier 2 alert triage, deep-dive investigation and incident response using AT&amp;T USM Anywhere and ESET PROTECT/EDR. Monitoring and enforcing network and web application security via WatchGuard Firebox and BunkerWeb WAF. Conducting root cause analysis, threat hunting and containment with Black Kit to reduce MTTR.</p>
+        <div class="badge-row">
+          <span class="badge">Tier 2 Triage</span><span class="badge">USM Anywhere</span><span class="badge">ESET EDR</span><span class="badge">WAF</span><span class="badge">MTTR Reduction</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-card">
+        <div class="tl-top"><span class="tl-role">SOC Analyst Specialist</span><span class="tl-date">Sep 2026 – Dec 2026</span></div>
+        <div class="tl-company">The United Bank</div>
+        <p class="tl-desc">Handled Tier 1 SOC operations (monitoring, triage, TP/FP classification) and acted as Tier 2 on selected incidents. Developed detection rules and fine-tuned alerts to cut false positives. Ran threat intelligence with Group-IB and threat hunting using banking-sector and CBE IOCs, supporting InfoSec with FIM, Tenable and NDR.</p>
+        <div class="badge-row">
+          <span class="badge">TP/FP Classification</span><span class="badge">Detection Engineering</span><span class="badge">Group-IB</span><span class="badge">CBE IOCs</span><span class="badge">Tenable</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-card">
+        <div class="tl-top"><span class="tl-role">Information Security Analyst</span><span class="tl-date">Jan 2026 – Sep 2026</span></div>
+        <div class="tl-company">Al Ahly Leasing and Factoring Company</div>
+        <p class="tl-desc">Managed and secured networks via Palo Alto/FortiGate firewalls while architecting SOC frameworks using Splunk, Wazuh and TheHive. Secured endpoints and Active Directory through EDR and hardening, complemented by regular penetration testing.</p>
+        <div class="badge-row">
+          <span class="badge">FortiGate</span><span class="badge">Splunk / Wazuh / TheHive</span><span class="badge">AD Hardening</span><span class="badge">Penetration Testing</span>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item reveal">
+      <div class="tl-card">
+        <div class="tl-top"><span class="tl-role">Full-Time Internship — SOC Analyst L1</span><span class="tl-date">Oct 2025 – Dec 2025</span></div>
+        <div class="tl-company">CyberTalents Company</div>
+        <p class="tl-desc">Managed Palo Alto/FortiGate firewalls and SIEM/SOAR frameworks to ensure robust perimeter security and real-time monitoring.</p>
+        <div class="badge-row">
+          <span class="badge">Perimeter Security</span><span class="badge">SIEM/SOAR</span><span class="badge">Real-time Monitoring</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="projects">
+  <p class="eyebrow reveal">Selected Work</p>
+  <h2 class="section-title reveal">Projects &amp; Focus Areas</h2>
+  <div class="project-grid">
+    <div class="proj-card reveal">
+      <span class="proj-emoji">🛡️</span>
+      <div class="proj-name">College Network Build &amp; MikroTik Config</div>
+      <p class="proj-desc">Graduation project: designed and developed the network infrastructure for the college and configured routing via MikroTik using Winbox. Graded A+.</p>
+      <div class="tag-row"><span class="tag">MikroTik</span><span class="tag">Winbox</span><span class="tag">Networking</span></div>
+    </div>
+    <div class="proj-card reveal">
+      <span class="proj-emoji">🧪</span>
+      <div class="proj-name">Banking-Sector Threat Hunting</div>
+      <p class="proj-desc">Applied threat intelligence from Group-IB alongside CBE and banking-sector IOCs to proactively hunt for threats and strengthen detection coverage at The United Bank.</p>
+      <div class="tag-row"><span class="tag">Group-IB</span><span class="tag">CBE IOCs</span><span class="tag">Threat Hunting</span></div>
+    </div>
+    <div class="proj-card reveal">
+      <span class="proj-emoji">🔥</span>
+      <div class="proj-name">SOC Framework Architecture</div>
+      <p class="proj-desc">Architected a SIEM/SOAR-driven SOC framework at Al Ahly Leasing using Splunk, Wazuh and TheHive, paired with Active Directory hardening and recurring penetration tests.</p>
+      <div class="tag-row"><span class="tag">Splunk</span><span class="tag">Wazuh</span><span class="tag">TheHive</span></div>
+    </div>
+    <div class="proj-card reveal">
+      <span class="proj-emoji">🧯</span>
+      <div class="proj-name">Incident Containment &amp; Root Cause Analysis</div>
+      <p class="proj-desc">Led root cause analysis and containment of active threats at Peithon Solutions using Black Kit, cutting mean time to respond across Tier 2 incidents.</p>
+      <div class="tag-row"><span class="tag">Black Kit</span><span class="tag">RCA</span><span class="tag">MTTR</span></div>
+    </div>
+    <div class="proj-card reveal">
+      <span class="proj-emoji">🕸️</span>
+      <div class="proj-name">Web, Network &amp; AD Penetration Testing</div>
+      <p class="proj-desc">Hands-on penetration testing across web apps, network infrastructure and Active Directory using Burp Suite, Sqlmap, Hydra, Impacket and BloodHound.</p>
+      <div class="tag-row"><span class="tag">Burp Suite</span><span class="tag">BloodHound</span><span class="tag">Impacket</span></div>
+    </div>
+    <div class="proj-card reveal">
+      <span class="proj-emoji">📊</span>
+      <div class="proj-name">Detection Rule Tuning &amp; Use Cases</div>
+      <p class="proj-desc">Developed new detection rules and proposed use cases at The United Bank, fine-tuning alerts to materially reduce false-positive rates for the SOC team.</p>
+      <div class="tag-row"><span class="tag">Detection Engineering</span><span class="tag">SIEM</span><span class="tag">Use Cases</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="education">
+  <p class="eyebrow reveal">Background</p>
+  <h2 class="section-title reveal">Education &amp; Languages</h2>
+  <div class="edu-grid">
+    <div class="edu-card reveal left">
+      <div class="edu-degree">Bachelor of Computer Science</div>
+      <div class="edu-school">Faculty of Computer Science, October 6 University</div>
+      <div class="edu-date">Sep 2019 – July 2023 · Major: Information Systems</div>
+      <p class="tl-desc">Graduation project: developed the network for the college and configured MikroTik routing using Winbox.</p>
+      <span class="edu-grade">Grade: A+</span>
+    </div>
+    <div class="edu-card reveal right">
+      <div class="lang-badges">
+        <div class="lang-item"><span class="lang-name">Arabic</span><span class="lang-level">Native</span></div>
+        <div class="lang-item"><span class="lang-name">English</span><span class="lang-level">Professional</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <p class="eyebrow reveal">Get in Touch</p>
+  <h2 class="section-title reveal">Contact</h2>
+  <div class="contact-grid">
+    <div class="reveal left">
+      <div class="contact-item">
+        <div class="contact-icon">✉️</div>
+        <div><div class="contact-label">Email</div><div class="contact-value"><a href="mailto:abdallanofal9@gmail.com">abdallanofal9@gmail.com</a></div></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">📞</div>
+        <div><div class="contact-label">Phone</div><div class="contact-value"><a href="tel:+201122554336">+20 112 255 4336</a></div></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">📍</div>
+        <div><div class="contact-label">Location</div><div class="contact-value">Cairo, Egypt</div></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">🟢</div>
+        <div><div class="contact-label">Availability</div><div class="contact-value">Open to new opportunities</div></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">💼</div>
+        <div><div class="contact-label">LinkedIn</div><div class="contact-value"><a href="https://www.linkedin.com/in/abdalla-nofal99/" target="_blank" rel="noopener">abdalla-nofal99</a></div></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon">📝</div>
+        <div><div class="contact-label">Medium</div><div class="contact-value"><a href="https://medium.com/@abdallanofal9" target="_blank" rel="noopener">@abdallanofal9</a></div></div>
+      </div>
+    </div>
+    <div class="ripple-wrap reveal right">
+      <div class="ripple-ring"></div>
+      <div class="ripple-ring"></div>
+      <div class="ripple-ring"></div>
+      <div class="ripple-core">AN</div>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 Abdalla Mohamed Nofal — Security Operation Center Analyst · Cairo, Egypt</footer>
+
+<script>
+// ---------- loader ----------
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('loader').classList.add('hide');
+  },2000);
+});
+
+// ---------- custom cursor ----------
+const dot=document.getElementById('cursorDot');
+const ring=document.getElementById('cursorRing');
+let mouseX=0,mouseY=0,ringX=0,ringY=0;
+window.addEventListener('mousemove',e=>{
+  mouseX=e.clientX;mouseY=e.clientY;
+  dot.style.left=mouseX+'px';dot.style.top=mouseY+'px';
+});
+function animateRing(){
+  ringX+=(mouseX-ringX)*0.15;
+  ringY+=(mouseY-ringY)*0.15;
+  ring.style.left=ringX+'px';ring.style.top=ringY+'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+document.querySelectorAll('a,button,.chip,.proj-card,.tl-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>ring.classList.add('active'));
+  el.addEventListener('mouseleave',()=>ring.classList.remove('active'));
+});
+
+// ---------- mobile nav ----------
+const navToggle=document.getElementById('navToggle');
+const navLinks=document.getElementById('navLinks');
+navToggle.addEventListener('click',()=>navLinks.classList.toggle('open'));
+navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>navLinks.classList.remove('open')));
+
+// ---------- scroll reveal ----------
+const revealObserver=new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      entry.target.classList.add('in');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+},{threshold:0.15});
+document.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
+
+// ---------- skill bars ----------
+const skillObserver=new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      const fill=entry.target;
+      fill.style.width=fill.dataset.width+'%';
+      skillObserver.unobserve(fill);
+    }
+  });
+},{threshold:0.4});
+document.querySelectorAll('.skill-fill').forEach(el=>skillObserver.observe(el));
+
+// ---------- particle network canvas ----------
+const canvas=document.getElementById('particles');
+const ctx=canvas.getContext('2d');
+let w,h,particles;
+const colors=['#6366f1','#ec4899','#22d3ee','#f59e0b'];
+function resize(){
+  w=canvas.width=window.innerWidth;
+  h=canvas.height=window.innerHeight;
+}
+function initParticles(){
+  const count=Math.min(90,Math.floor((w*h)/16000));
+  particles=Array.from({length:count},()=>({
+    x:Math.random()*w,
+    y:Math.random()*h,
+    vx:(Math.random()-0.5)*0.4,
+    vy:(Math.random()-0.5)*0.4,
+    r:Math.random()*1.8+1,
+    c:colors[Math.floor(Math.random()*colors.length)]
+  }));
+}
+function tick(){
+  ctx.clearRect(0,0,w,h);
+  for(const p of particles){
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>w)p.vx*=-1;
+    if(p.y<0||p.y>h)p.vy*=-1;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.c;
+    ctx.globalAlpha=0.8;
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const a=particles[i],b=particles[j];
+      const dx=a.x-b.x,dy=a.y-b.y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<120){
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle=a.c;
+        ctx.globalAlpha=(1-dist/120)*0.25;
+        ctx.lineWidth=0.6;
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha=1;
+  requestAnimationFrame(tick);
+}
+resize();initParticles();tick();
+window.addEventListener('resize',()=>{resize();initParticles();});
+</script>
+</body>
+</html>
